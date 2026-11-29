@@ -38,6 +38,7 @@ enum KycStatus {
   rejectionReason String?
   createdAt       DateTime  @default(now())
   documents       KycDocument[]
+  photoPath       String?
 }
 enum KycDocKind {
   LICENSE

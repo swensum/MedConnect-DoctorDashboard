@@ -9,6 +9,7 @@ import Appointments from "./pages/Appointments";
 import Consult from "./pages/Consult";
 import Availability from "./pages/Availability";
 import Splash from "./pages/Splash";
+import { useQueryClient } from "@tanstack/react-query";
 
 // Database rows have patientName, but the UI reads name, age, time, type.
 const toUi = (a) => ({
@@ -28,11 +29,12 @@ function ConsultPage({ appts, toast }) {
 
 export default function App() {
   const nav = useNavigate();
+  const qc = useQueryClient();
   const { pathname } = useLocation();
 
-  const [user, setUser] = useState(null);   // phone of the logged-in user
-  const [ready, setReady] = useState(false); // true once we know if a session exists
-  const [me, setMe] = useState(null);        // doctor row from our backend (GET /me)
+  const [user, setUser] = useState(null);   
+  const [ready, setReady] = useState(false); 
+  const [me, setMe] = useState(null);        
   const [appts, setAppts] = useState([]);
   const [t, setT] = useState("");
   const [splash, setSplash] = useState(true);
@@ -41,11 +43,10 @@ export default function App() {
   const toast = (m) => { setT(m); setTimeout(() => setT(""), 2200); };
 
   const logout = async () => {
-    await supabase.auth.signOut(); // really ends the session
-    nav("/login");
-  };
-
-  // 1. Restore the session after a refresh, and follow login/logout/token refresh.
+  await supabase.auth.signOut();
+  qc.clear(); // Clear all React Query cached data
+  nav("/login");
+};
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setUser(data.session?.user?.phone ?? null);
@@ -57,7 +58,6 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // 2. Ask our backend who this doctor is and whether they are verified.
   useEffect(() => {
     if (!user) { setMe(null); return; }
     api("/me")
@@ -77,12 +77,10 @@ export default function App() {
   const section = pathname.startsWith("/login") ? "login" : pathname.startsWith("/register") ? "register" : "app";
   const firstUp = appts.find((a) => a.status === "upcoming") || appts[0];
 
-  // Not signed in -> login. Signed in but not approved -> register. Approved -> app.
-  // Built as an element (not an inner component) so the layout is not remounted on every render.
-  const guardEl = !user ? <Navigate to="/login" replace />
-    : !verified ? <Navigate to="/register" replace />
-      : <AppLayout onLogout={logout} />;
 
+const guardEl = !user ? <Navigate to="/login" replace />
+  : !verified ? <Navigate to="/register" replace />
+  : <AppLayout onLogout={logout} me={me} />;
   // ---- early returns: keep them AFTER all hooks ----
   if (splash || !ready) return <Splash onDone={endSplash} />;
   if (user && !me) return <div className="grid min-h-screen place-items-center text-t2">Loading…</div>;
@@ -102,7 +100,7 @@ export default function App() {
                   onApproved={() => nav("/")} />
           } />
           <Route element={guardEl}>
-            <Route index element={<Dashboard appts={appts} />} />
+            <Route index element={<Dashboard appts={appts} me={me} />} />
             <Route path="appointments" element={<Appointments appts={appts} setAppts={setAppts} toast={toast} />} />
             <Route path="consult" element={<Navigate to={firstUp ? "/consult/" + firstUp.id : "/appointments"} replace />} />
             <Route path="consult/:id" element={<ConsultPage appts={appts} toast={toast} />} />

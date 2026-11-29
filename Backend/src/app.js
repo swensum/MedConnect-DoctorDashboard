@@ -5,6 +5,7 @@ import { requireAuth } from "./middleware/auth.js";
 import meRoutes from "./routes/me.routes.js";
 import kycRoutes from "./routes/kyc.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
+import profileRoutes from "./routes/profile.routes.js";
 
 const app = express();
 app.use(cors({ origin: "http://localhost:5173" }));
@@ -18,4 +19,5 @@ app.use("/appointments", requireAuth,appointmentsRoutes);
 app.use("/me", requireAuth, meRoutes);
 app.use("/dashboard", requireAuth, dashboardRoutes);
 app.use("/kyc", requireAuth, kycRoutes);
+app.use("/profile", requireAuth, profileRoutes);
 export default app;

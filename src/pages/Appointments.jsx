@@ -3,13 +3,16 @@ import { useNavigate } from "react-router-dom";
 import { init } from "../components/data";
 import { Avatar, Btn, Chip, Tag, neu } from "../components/ui";
 import { api } from "../supabase";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function Appointments({ appts, setAppts, toast }) {
   const nav = useNavigate();
+   const qc = useQueryClient(); 
   const [f, setF] = useState("all");
  const set = async (id, status, msg) => {
   try {
     await api(`/appointments/${id}`, { method: "PATCH", body: JSON.stringify({ status }) });
+    qc.invalidateQueries({ queryKey: ["dashboard"] });
     setAppts(appts.map((a) => (a.id === id ? { ...a, status } : a)));
     toast(msg);
   } catch (e) {

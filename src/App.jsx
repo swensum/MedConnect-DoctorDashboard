@@ -80,7 +80,8 @@ export default function App() {
 
 const guardEl = !user ? <Navigate to="/login" replace />
   : !verified ? <Navigate to="/register" replace />
-  : <AppLayout onLogout={logout} me={me} />;
+  : <AppLayout me={me} onLogout={logout} toast={toast}
+    onMeUpdate={(patch) => setMe((m) => ({ ...m, ...patch }))} />;
   // ---- early returns: keep them AFTER all hooks ----
   if (splash || !ready) return <Splash onDone={endSplash} />;
   if (user && !me) return <div className="grid min-h-screen place-items-center text-t2">Loading…</div>;

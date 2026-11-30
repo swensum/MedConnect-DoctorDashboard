@@ -135,7 +135,6 @@ export default function Dashboard({ appts, me }) {
   const now = new Date();
   const todays = appts.filter((a) => new Date(a.startsAt).toDateString() === now.toDateString());
   const up = appts.filter((a) => a.status === "upcoming" && new Date(a.startsAt) >= now);
-  
   const pen = appts.filter((a) => a.status === "pending");
 
   const h = now.getHours();
@@ -184,7 +183,7 @@ export default function Dashboard({ appts, me }) {
           <DoctorCard me={me} />
         </div>
 
-       <Card title="Next up" className="xl:col-span-3 xl:col-start-1 xl:row-start-2">
+        <Card title="Next up" className="xl:col-span-3 xl:col-start-1 xl:row-start-2">
           {!up.length && <div className="text-[13px] text-t2">No confirmed appointments.</div>}
           {up.slice(0, 4).map((a) => (
             <div key={a.id} className="flex items-center gap-3 py-2">
@@ -216,7 +215,7 @@ export default function Dashboard({ appts, me }) {
                   <span className="text-[12px] font-bold text-navy">{a.time}</span>
                 </div>
                 <div className="truncate text-[13px] font-semibold">{a.name}</div>
-                <div className="text-[11px] text-t2">{a.type}</div>
+                <div className="truncate text-[11px] text-t2">{a.type}{a.place ? ` · ${a.place}` : ""}</div>
               </div>
             ))}
           </div>
@@ -225,8 +224,7 @@ export default function Dashboard({ appts, me }) {
         <Card title="Types" className="xl:col-span-2 xl:col-start-8 xl:row-start-2">
           <Donut parts={[
             { k: "Video", v: count("Video"), cls: "stroke-navy", dot: "bg-navy" },
-            { k: "Chat", v: count("Chat"), cls: "stroke-muted", dot: "bg-muted" },
-            { k: "Voice", v: count("Voice"), cls: "stroke-ok", dot: "bg-ok" },
+            { k: "Onsite", v: count("Onsite"), cls: "stroke-ok", dot: "bg-ok" },
           ]} />
         </Card>
 

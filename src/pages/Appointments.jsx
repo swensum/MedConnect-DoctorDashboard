@@ -49,7 +49,7 @@ export default function Appointments({ appts, setAppts, toast }) {
             <div className="font-semibold">{a.name}, {a.age}</div>
             <div className="text-[13px] text-t2">{a.reason}</div>
           </div>
-          <Tag tone="nv">{a.type} · {a.time}</Tag>
+          <Tag tone="nv">{a.type}{a.place ? ` · ${a.place}` : ""} · {a.time}</Tag>
           {a.status === "completed" ? (
             <Tag tone="nv">
               <span className="flex items-center gap-1.5">

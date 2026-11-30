@@ -4,13 +4,20 @@ import { prisma } from "../lib/prisma.js";
 
 const router = Router();
 
-const appointmentSchema = z.object({
-  patientName: z.string().trim().min(2).max(80),
-  age: z.number().int().min(0).max(120).optional(),
-  reason: z.string().trim().max(200).optional(),
-  type: z.enum(["Video", "Voice", "Chat"]).default("Chat"),
-  startsAt: z.coerce.date(),
-});
+const appointmentSchema = z
+  .object({
+    patientName: z.string().trim().min(2).max(80),
+    patientId: z.string().uuid().optional(), // the patient's user id. Needed for visit history.
+    age: z.number().int().min(0).max(120).optional(),
+    reason: z.string().trim().max(200).optional(),
+    type: z.enum(["Video", "Onsite"]).default("Video"),
+    place: z.string().trim().min(2).max(100).optional(), // clinic or hospital, for Onsite
+    startsAt: z.coerce.date(),
+  })
+  .refine((d) => d.type !== "Onsite" || d.place, {
+    message: "Onsite appointments need a place",
+    path: ["place"],
+  });
 
 // "pending" is missing on purpose: nothing can go BACK to pending.
 const statusSchema = z.object({

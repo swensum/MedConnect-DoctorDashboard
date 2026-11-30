@@ -135,6 +135,7 @@ export default function Dashboard({ appts, me }) {
   const now = new Date();
   const todays = appts.filter((a) => new Date(a.startsAt).toDateString() === now.toDateString());
   const up = appts.filter((a) => a.status === "upcoming" && new Date(a.startsAt) >= now);
+  
   const pen = appts.filter((a) => a.status === "pending");
 
   const h = now.getHours();
@@ -183,8 +184,7 @@ export default function Dashboard({ appts, me }) {
           <DoctorCard me={me} />
         </div>
 
-        <Card title="Next up" className="xl:col-span-3 xl:col-start-1 xl:row-start-2"
-          action={<Btn variant="ghost" size="sm" onClick={() => nav("/consult")}>Start</Btn>}>
+       <Card title="Next up" className="xl:col-span-3 xl:col-start-1 xl:row-start-2">
           {!up.length && <div className="text-[13px] text-t2">No confirmed appointments.</div>}
           {up.slice(0, 4).map((a) => (
             <div key={a.id} className="flex items-center gap-3 py-2">

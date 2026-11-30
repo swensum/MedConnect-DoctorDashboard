@@ -76,7 +76,7 @@ function Bars({ data }) {
 }
 
 function StatusList({ counts }) {
-  const rows = [["Pending", "pending", "bg-muted"], ["Upcoming", "upcoming", "bg-ok"], ["Declined", "declined", "bg-bad"]];
+  const rows = [["Pending", "pending", "bg-muted"], ["Upcoming", "upcoming", "bg-ok"], ["Completed", "completed", "bg-navy"], ["Declined", "declined", "bg-bad"]];
   const total = rows.reduce((s, [, k]) => s + (counts[k] ?? 0), 0) || 1;
   return (
     <div className="grid h-full content-center gap-4">
@@ -142,8 +142,8 @@ export default function Dashboard({ appts, me }) {
   const first = (me.fullName || "").split(" ")[0];
   const today = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
-  const tone = { upcoming: "bg-ok", declined: "bg-bad", pending: "bg-white" };
-  const dot = (s) => (s === "upcoming" ? "bg-ok" : s === "declined" ? "bg-bad" : "bg-muted");
+  const tone = { upcoming: "bg-ok", completed: "bg-sky-300", declined: "bg-bad", pending: "bg-white" };
+  const dot = (s) => (s === "upcoming" ? "bg-ok" : s === "completed" ? "bg-navy" : s === "declined" ? "bg-bad" : "bg-muted");
   const count = (t) => d.types[t] ?? 0;
   const weekTotal = d.week.reduce((s, x) => s + x[1], 0);
 

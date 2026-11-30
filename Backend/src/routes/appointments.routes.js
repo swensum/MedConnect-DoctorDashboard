@@ -6,20 +6,32 @@ const router = Router();
 
 const appointmentSchema = z.object({
   patientName: z.string().trim().min(2).max(80),
-   age: z.number().int().min(0).max(120).optional(),
+  age: z.number().int().min(0).max(120).optional(),
   reason: z.string().trim().max(200).optional(),
   type: z.enum(["Video", "Voice", "Chat"]).default("Chat"),
   startsAt: z.coerce.date(),
 });
 
+// "pending" is missing on purpose: nothing can go BACK to pending.
 const statusSchema = z.object({
-  status: z.enum(["pending", "upcoming", "declined"]),
+  status: z.enum(["upcoming", "declined", "completed"]),
 });
+
+// For each new status: which CURRENT statuses are allowed to move to it.
+//   pending  -> upcoming   (accept)
+//   pending  -> declined   (decline)
+//   upcoming -> completed  (visit finished)
+// declined and completed are final.
+const ALLOWED_FROM = {
+  upcoming: ["pending"],
+  declined: ["pending"],
+  completed: ["upcoming"],
+};
 
 router.get("/", async (req, res) => {
   const appointments = await prisma.appointment.findMany({
-   where: { doctorId: req.user.id },
-  orderBy: { startsAt: "asc" },
+    where: { doctorId: req.user.id },
+    orderBy: { startsAt: "asc" },
   });
   res.json(appointments);
 });
@@ -33,7 +45,9 @@ router.post("/", async (req, res) => {
     });
   }
 
-  const appointment = await prisma.appointment.create({ data: { ...result.data, doctorId: req.user.id },});
+  const appointment = await prisma.appointment.create({
+    data: { ...result.data, doctorId: req.user.id },
+  });
   res.status(201).json(appointment);
 });
 
@@ -50,19 +64,27 @@ router.patch("/:id", async (req, res) => {
       details: result.error.flatten().fieldErrors,
     });
   }
+  const next = result.data.status;
 
-  try {
-    const appointment = await prisma.appointment.update({
-  where: { id, doctorId: req.user.id },
-  data: { status: result.data.status },
-});
-    res.json(appointment);
-  } catch (e) {
-    if (e.code === "P2025") {
-      return res.status(404).json({ error: "Appointment not found" });
-    }
-    throw e;
+  // One atomic command: it only matches if the row belongs to this doctor
+  // AND its current status is one that may move to `next`.
+  const { count } = await prisma.appointment.updateMany({
+    where: { id, doctorId: req.user.id, status: { in: ALLOWED_FROM[next] } },
+    data: { status: next },
+  });
+
+  if (count === 0) {
+    // Nothing changed. Was the row missing, or was the move not allowed?
+    const current = await prisma.appointment.findFirst({
+      where: { id, doctorId: req.user.id },
+      select: { status: true },
+    });
+    if (!current) return res.status(404).json({ error: "Appointment not found" });
+    return res.status(409).json({ error: `A ${current.status} appointment cannot be changed to ${next}` });
   }
+
+  const appointment = await prisma.appointment.findUnique({ where: { id } });
+  res.json(appointment);
 });
 
 export default router;

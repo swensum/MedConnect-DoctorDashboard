@@ -304,6 +304,7 @@ export default function Consult({ patient, toast, onCompleted }) {
       .then(({ consultation: c, history }) => {
         if (!alive) return;
         setHistory(history);
+        if (history.length > 0 && patient.status === "upcoming") setPanel("history"); // returning patient: show past visits right away
         if (c) {
           setRx(c.prescription ?? []);
           setNotes(c.notes ?? "");
@@ -400,6 +401,11 @@ export default function Consult({ patient, toast, onCompleted }) {
         <div>
           <h1 className="text-[22px]">{patient.name}</h1>
           <div className="text-[13px] text-t2">{patient.age} yrs · {patient.reason}</div>
+          {history.length > 0 && (
+            <div className="text-[12px] font-semibold text-navy">
+              Returning patient · {history.length} earlier visit{history.length > 1 ? "s" : ""} · last on {fmtDate(history[0].completedAt)}
+            </div>
+          )}
         </div>
         <Tag tone="nv">{patient.type}{patient.place ? ` · ${patient.place}` : ""}</Tag>
         {done && <Tag tone="ok">completed</Tag>}

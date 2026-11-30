@@ -17,8 +17,12 @@ model Appointment {
   startsAt    DateTime @default(now())   
   status      String   @default("pending")
   createdAt   DateTime @default(now())
+  patientId   String?       
+  place       String?      
+  consultation Consultation?
 
-  @@index([doctorId])
+  @@index([doctorId, patientId])
+
 }
 enum KycStatus {
   NOT_SUBMITTED
@@ -57,4 +61,23 @@ model KycDocument {
   doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 
   @@unique([doctorId, kind])
+}
+model Consultation {
+  id                 Int       @id @default(autoincrement())
+  appointmentId      Int       @unique
+  doctorId           String
+  patientId          String?
+  patientName        String
+  notes              String?
+  prescription       Json                 // [{ d: "Medicine", s: "Instructions" }]
+  prescriptionSentAt DateTime
+  messages           Json?                // chat transcript, saved on Complete
+  callKind           String?
+  callSeconds        Int?
+  completedAt        DateTime?            // empty until the doctor presses Complete
+  createdAt          DateTime  @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, patientId])
 }

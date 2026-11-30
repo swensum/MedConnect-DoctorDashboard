@@ -19,12 +19,14 @@ const toUi = (a) => ({
   time: new Date(a.startsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
 });
 
-// Defined OUTSIDE App so React does not remount it on every App re-render.
-function ConsultPage({ appts, toast }) {
+function ConsultPage({ appts, setAppts, toast }) {
   const { id } = useParams();
   const p = appts.find((a) => String(a.id) === id);
   if (!p) return <Navigate to="/appointments" replace />;
-  return <Consult key={p.id} patient={p} toast={toast} />;
+  return (
+    <Consult key={p.id} patient={p} toast={toast}
+      onCompleted={(pid) => setAppts((prev) => prev.map((a) => (a.id === pid ? { ...a, status: "completed" } : a)))} />
+  );
 }
 
 export default function App() {
@@ -104,8 +106,9 @@ const guardEl = !user ? <Navigate to="/login" replace />
             <Route index element={<Dashboard appts={appts} me={me} />} />
             <Route path="appointments" element={<Appointments appts={appts} setAppts={setAppts} toast={toast} />} />
             <Route path="consult" element={<Navigate to={firstUp ? "/consult/" + firstUp.id : "/appointments"} replace />} />
-            <Route path="consult/:id" element={<ConsultPage appts={appts} toast={toast} />} />
+            <Route path="consult/:id" element={<ConsultPage appts={appts} setAppts={setAppts} toast={toast} />} />
             <Route path="availability" element={<Availability toast={toast} />} />
+            
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

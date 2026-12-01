@@ -43,7 +43,7 @@ export default function App() {
 
   const endSplash = useCallback(() => setSplash(false), []);
   const toast = (m) => { setT(m); setTimeout(() => setT(""), 2200); };
-
+  const verified = me?.kycStatus === "APPROVED";
   const logout = async () => {
   await supabase.auth.signOut();
   qc.clear(); // Clear all React Query cached data
@@ -67,15 +67,18 @@ export default function App() {
       .catch(() => { toast("Could not reach the server"); logout(); });
   }, [user]);
 
-  // 3. Load this doctor's appointments.
-  useEffect(() => {
-    if (!user) { setAppts([]); return; }
-    api("/appointments")
-      .then((rows) => setAppts(rows.map(toUi)))
-      .catch((e) => toast(e.message));
-  }, [user]);
+  // 3. Load appointments only after doctor verification.
+useEffect(() => {
+  if (!user || !verified) {
+    setAppts([]);
+    return;
+  }
 
-  const verified = me?.kycStatus === "APPROVED";
+  api("/appointments")
+    .then((rows) => setAppts(rows.map(toUi)))
+    .catch((e) => toast(e.message));
+}, [user, verified]);
+
   const section = pathname.startsWith("/login") ? "login" : pathname.startsWith("/register") ? "register" : "app";
   const firstUp = appts.find((a) => a.status === "upcoming") || appts[0];
 

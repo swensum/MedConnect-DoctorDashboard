@@ -7,6 +7,7 @@ import kycRoutes from "./routes/kyc.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import consultsRoutes from "./routes/consults.routes.js";
+import { requireApproved } from "./middleware/approved.js";
 
 const app = express();
 app.use(cors({ origin: "http://localhost:5173" }));
@@ -16,10 +17,13 @@ app.get("/health", (req, res) => {
   res.json({ ok: true });
 });
 
-app.use("/appointments", requireAuth,appointmentsRoutes);
 app.use("/me", requireAuth, meRoutes);
-app.use("/dashboard", requireAuth, dashboardRoutes);
+
 app.use("/kyc", requireAuth, kycRoutes);
 app.use("/profile", requireAuth, profileRoutes);
-app.use("/consults", requireAuth, consultsRoutes);
+
+app.use("/appointments", requireAuth, requireApproved, appointmentsRoutes);
+app.use("/dashboard", requireAuth, requireApproved, dashboardRoutes);
+app.use("/consults", requireAuth, requireApproved, consultsRoutes);
+app.use("/availability", requireAuth, requireApproved, availabilityRoutes);
 export default app;

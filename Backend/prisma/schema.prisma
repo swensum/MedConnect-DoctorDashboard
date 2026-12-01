@@ -43,6 +43,10 @@ enum KycStatus {
   createdAt       DateTime  @default(now())
   documents       KycDocument[]
   photoPath       String?
+  slotMinutes     Int @default(20)
+  videoFee        Int?
+  onsiteFee       Int?
+  sessions        AvailabilitySession[]
 }
 enum KycDocKind {
   LICENSE
@@ -80,4 +84,17 @@ model Consultation {
   appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
 
   @@index([doctorId, patientId])
+}
+model AvailabilitySession {
+  id       Int     @id @default(autoincrement())
+  doctorId String
+  day      Int     // 0 = Mon ... 6 = Sun
+  type     String  // video | clinic | hospital
+  fromMin  Int     // minutes after midnight, so 600 = 10:00
+  toMin    Int
+  place    String?
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, day])
 }

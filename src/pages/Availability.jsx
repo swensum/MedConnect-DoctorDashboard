@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DAYS } from "../components/data";
 import { Btn, Chip, NeuInput, fieldBase, inset, neu } from "../components/ui";
+import { api } from "../supabase";
 
 /* ---------- helpers ---------- */
 const TYPES = {
@@ -16,16 +17,7 @@ const fmt = (t) => {
   return `${H % 12 || 12}:${m} ${H < 12 ? "AM" : "PM"}`;
 };
 const mk = (type, from, to, place = "") => ({ id: uid(), type, from, to, place });
-
-const START = {
-  Mon: [mk("hospital", "10:00", "12:00", "City Hospital"), mk("clinic", "15:00", "17:00", "Kiran Clinic"), mk("video", "18:00", "20:00")],
-  Tue: [mk("hospital", "10:00", "12:00", "City Hospital"), mk("clinic", "15:00", "17:00", "Kiran Clinic"), mk("video", "18:00", "20:00")],
-  Wed: [mk("clinic", "09:00", "13:00", "Kiran Clinic"), mk("video", "16:00", "19:00")],
-  Thu: [mk("hospital", "10:00", "12:00", "City Hospital"), mk("clinic", "15:00", "17:00", "Kiran Clinic"), mk("video", "18:00", "20:00")],
-  Fri: [mk("clinic", "09:00", "13:00", "Kiran Clinic"), mk("video", "16:00", "19:00")],
-  Sat: [mk("video", "10:00", "13:00")],
-  Sun: [],
-};
+const EMPTY_WEEK = Object.fromEntries(DAYS.map((d) => [d, []]));
 
 /* ---------- neumorphic time picker (AM/PM) ---------- */
 const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -109,11 +101,32 @@ function DayBar({ list }) {
 
 /* ---------- page ---------- */
 export default function Availability({ toast }) {
-  const [sched, setSched] = useState(START);
+  const [sched, setSched] = useState(EMPTY_WEEK);
   const [day, setDay] = useState("Mon");
   const [dur, setDur] = useState(20);
-  const [vFee, setVFee] = useState("500");
-  const [pFee, setPFee] = useState("700");
+  const [vFee, setVFee] = useState("");
+  const [pFee, setPFee] = useState("");
+  const [state, setState] = useState("loading"); // loading | ready | error
+  const [tries, setTries] = useState(0);
+  const [saving, setSaving] = useState(false);
+
+  // Load the saved week. The editor is hidden until this succeeds, so a failed load
+  // can never be saved over the real schedule as an empty week.
+  useEffect(() => {
+    let alive = true;
+    setState("loading");
+    api("/availability")
+      .then((d) => {
+        if (!alive) return;
+        setSched(Object.fromEntries(DAYS.map((x) => [x, (d.days[x] ?? []).map((s) => mk(s.type, s.from, s.to, s.place))])));
+        setDur(d.slotMinutes);
+        setVFee(d.videoFee == null ? "" : String(d.videoFee));
+        setPFee(d.onsiteFee == null ? "" : String(d.onsiteFee));
+        setState("ready");
+      })
+      .catch((e) => { if (alive) { setState("error"); toast(e.message); } });
+    return () => { alive = false; };
+  }, [tries]);
 
   const list = sched[day];
   const setList = (d, l) => setSched({ ...sched, [d]: l });
@@ -133,17 +146,54 @@ export default function Availability({ toast }) {
 
   const slots = (s) => Math.max(0, Math.floor((mins(s.to) - mins(s.from)) / dur));
 
-  const save = () => {
+  const save = async () => {
+    if (saving) return;
+    // quick checks for instant feedback. The server checks everything again.
     for (const d of DAYS) {
       const l = [...sched[d]].sort((a, b) => mins(a.from) - mins(b.from));
       for (let i = 0; i < l.length; i++) {
         if (mins(l[i].to) <= mins(l[i].from)) return toast(`${d}: end time must be after start time`);
+        if (mins(l[i].to) - mins(l[i].from) < dur) return toast(`${d}: a session must be at least ${dur} minutes long`);
         if (l[i].type !== "video" && !l[i].place.trim()) return toast(`${d}: add the ${TYPES[l[i].type].label.toLowerCase()} name`);
         if (i > 0 && mins(l[i].from) < mins(l[i - 1].to)) return toast(`${d}: two sessions overlap`);
       }
     }
-    toast("Availability saved");
+
+    setSaving(true);
+    try {
+      await api("/availability", {
+        method: "PUT",
+        body: JSON.stringify({
+          slotMinutes: dur,
+          videoFee: vFee === "" ? null : Number(vFee),
+          onsiteFee: pFee === "" ? null : Number(pFee),
+          days: Object.fromEntries(DAYS.map((d) => [d, sched[d].map(({ type, from, to, place }) => ({
+            type, from, to, place: type === "video" ? undefined : place.trim(),
+          }))])),
+        }),
+      });
+      toast("Availability saved");
+    } catch (e) {
+      toast(e.message);
+    }
+    setSaving(false);
   };
+
+  if (state !== "ready") {
+    return (
+      <div className="grid gap-6">
+        <h1 className="text-2xl">Availability</h1>
+        <div className={`${neu} flex flex-wrap items-center gap-4 p-6 text-[13px] text-t2`}>
+          {state === "loading" ? "Loading your schedule…" : (
+            <>
+              <span className="text-bad">Could not load your schedule, so editing is switched off to protect your saved one.</span>
+              <Btn variant="ghost" size="sm" onClick={() => setTries((t) => t + 1)}>Try again</Btn>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-6">
@@ -233,10 +283,10 @@ export default function Availability({ toast }) {
               {[15, 20, 30].map((m) => <Chip key={m} on={dur === m} onClick={() => setDur(m)}>{m} min</Chip>)}
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-              <NeuInput label="Video fee (Rs)" inputMode="numeric" value={vFee} onChange={(e) => setVFee(e.target.value.replace(/\D/g, ""))} />
-              <NeuInput label="Clinic / Hospital fee (Rs)" inputMode="numeric" value={pFee} onChange={(e) => setPFee(e.target.value.replace(/\D/g, ""))} />
+              <NeuInput label="Video fee (Rs)" inputMode="numeric" value={vFee} onChange={(e) => setVFee(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+              <NeuInput label="Clinic / Hospital fee (Rs)" inputMode="numeric" value={pFee} onChange={(e) => setPFee(e.target.value.replace(/\D/g, "").slice(0, 6))} />
             </div>
-            <Btn className="mt-5 w-full" onClick={save}>Save changes</Btn>
+            <Btn className="mt-5 w-full" disabled={saving} aria-busy={saving} onClick={save}>{saving ? "Saving…" : "Save changes"}</Btn>
           </section>
         </div>
       </div>

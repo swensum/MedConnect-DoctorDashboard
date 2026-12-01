@@ -69,6 +69,7 @@ export default function Appointments({ appts, setAppts, toast }) {
             </>
           )}
           {a.status === "upcoming" && <Btn size="sm" onClick={() => nav("/consult/" + a.id)}>Start consult</Btn>}
+          {a.status === "completed" && <Btn variant="ghost" size="sm" onClick={() => nav("/consult/" + a.id)}>View visit</Btn>}
         </div>
       ))}
     </div>

@@ -8,6 +8,7 @@ import dashboardRoutes from "./routes/dashboard.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import consultsRoutes from "./routes/consults.routes.js";
 import { requireApproved } from "./middleware/approved.js";
+import availabilityRoutes from "./routes/availability.routes.js";
 
 const app = express();
 app.use(cors({ origin: "http://localhost:5173" }));

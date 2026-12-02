@@ -9,6 +9,8 @@ import profileRoutes from "./routes/profile.routes.js";
 import consultsRoutes from "./routes/consults.routes.js";
 import { requireApproved } from "./middleware/approved.js";
 import availabilityRoutes from "./routes/availability.routes.js";
+import patientRoutes from "./routes/patient.routes.js";
+
 
 const app = express();
 app.use(cors({ origin: "http://localhost:5173" }));
@@ -27,4 +29,5 @@ app.use("/appointments", requireAuth, requireApproved, appointmentsRoutes);
 app.use("/dashboard", requireAuth, requireApproved, dashboardRoutes);
 app.use("/consults", requireAuth, requireApproved, consultsRoutes);
 app.use("/availability", requireAuth, requireApproved, availabilityRoutes);
+app.use("/patient", requireAuth, patientRoutes);
 export default app;

@@ -77,7 +77,8 @@ router.patch("/:id", async (req, res) => {
   // AND its current status is one that may move to `next`.
   const { count } = await prisma.appointment.updateMany({
     where: { id, doctorId: req.user.id, status: { in: ALLOWED_FROM[next] } },
-    data: { status: next },
+    // a declined appointment gives its time slot back to other patients
+    data: { status: next, ...(next === "declined" && { slotKey: null }) },
   });
 
   if (count === 0) {

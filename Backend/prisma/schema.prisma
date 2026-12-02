@@ -20,6 +20,8 @@ model Appointment {
   patientId   String?       
   place       String?      
   consultation Consultation?
+  fee         Int?             
+  slotKey     String? @unique 
 
   @@index([doctorId, patientId])
 

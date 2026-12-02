@@ -98,3 +98,10 @@ model AvailabilitySession {
 
   @@index([doctorId, day])
 }
+model Patient {
+  id        String   @id          // same as the Supabase user id
+  phone     String   @unique
+  name      String
+  age       Int?
+  createdAt DateTime @default(now())
+}

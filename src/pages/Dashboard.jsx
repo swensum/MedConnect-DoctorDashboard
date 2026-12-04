@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../supabase";
 import { init } from "../components/data";
 import DoctorPhoto from "../components/DoctorPhoto";
@@ -123,13 +123,16 @@ function DoctorCard({ me }) {
 /* ---------- page ---------- */
 export default function Dashboard({ appts, me }) {
   const nav = useNavigate();
-  const [data, setData] = useState(null);
-  const [failed, setFailed] = useState(false);
-
   // Numbers are counted by the database (GET /dashboard), not by React.
-  useEffect(() => {
-    api("/dashboard").then(setData).catch(() => setFailed(true));
-  }, []);
+  // useQuery keeps the last answer in memory, so coming back to this page shows it instantly
+  // and refreshes it quietly in the background.
+  const { data, isError } = useQuery({
+    queryKey: ["dashboard"],
+    queryFn: () => api("/dashboard"),
+    staleTime: 30_000,       // within 30 s, reuse the saved answer
+    refetchInterval: 30_000, // polling: ask again every 30 s while this page is open
+  });
+  const failed = isError && !data; // only show the error if there is nothing to show
 
   const d = data ?? EMPTY;
   const now = new Date();
@@ -183,7 +186,8 @@ export default function Dashboard({ appts, me }) {
           <DoctorCard me={me} />
         </div>
 
-        <Card title="Next up" className="xl:col-span-3 xl:col-start-1 xl:row-start-2">
+        <Card title="Next up" className="xl:col-span-3 xl:col-start-1 xl:row-start-2"
+          action={<Btn variant="ghost" size="sm" onClick={() => nav("/consult")}>Start</Btn>}>
           {!up.length && <div className="text-[13px] text-t2">No confirmed appointments.</div>}
           {up.slice(0, 4).map((a) => (
             <div key={a.id} className="flex items-center gap-3 py-2">
